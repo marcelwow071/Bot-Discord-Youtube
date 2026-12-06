@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+
+# Entornos virtuales y variables locales
+.venv/
+venv/
+env/
+.env
+.env.*
+
+# Testing, IDEs y sistema operativo
+.pytest_cache/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# IMPORTANTE: NO ignorar state.json; GitHub Actions lo actualiza en el repo para recordar los últimos IDs notificados.
