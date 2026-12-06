@@ -1,54 +1,102 @@
-# Notificador de YouTube a Discord (GitHub Actions)
+# Bot de Avisos de YouTube a Discord (Gratis y sin programar)
 
-Bot liviano en Python pensado para ejecutarse gratis cada 10 minutos en **GitHub Actions**, sin usar la API de YouTube ni gastar cuota. Detecta nuevos videos subidos (vía RSS) y directos en vivo (`/live`), evitando dobles notificaciones y guardando el último estado en `state.json`.
+Este proyecto avisa automáticamente a un canal de **Discord** cada vez que subes un **nuevo video** o inicias un **directo en vivo** en YouTube, enviando una tarjeta visual (Embed) con el título, el enlace y la miniatura.
 
-## Estructura del proyecto
+- **100% gratis**: corre directamente en **GitHub Actions** cada 10 minutos, sin tener tu PC encendida ni pagar un servidor 24/7.
+- **Sin API keys de YouTube**: detecta nuevos videos mediante el feed RSS oficial del canal y los directos en vivo revisando su página `/live`, evitando límites de cuota y dobles notificaciones.
+- **Seguro en repositorio público**: tus datos sensibles (como la URL del Webhook de Discord) **nunca** se escriben en los archivos del repositorio; se guardan encriptados dentro de **GitHub Secrets**.
 
-```text
-.
-├── .github/
-│   └── workflows/
-│       └── youtube_notify.yml
-├── .gitignore
-├── main.py
-├── README.md
-├── requirements.txt
-└── state.json
-```
+---
 
-## 1. Obtener los datos necesarios
+## Guía paso a paso (~5 minutos)
 
-- **`YOUTUBE_CHANNEL_ID`**: abre tu canal en YouTube, ve a **Más información** (o **Acerca de**) → **Compartir canal** → **Copiar ID del canal** (empieza por `UC...`).
-- **`DISCORD_WEBHOOK_URL`**: en Discord, ve a **Configuración del canal** → **Integraciones** → **Webhooks** → **Nuevo webhook** → **Copiar URL del webhook**.
-- **`DISCORD_ROLE_ID`** *(opcional)*:
-  - Para mencionar un rol específico: activa el **Modo desarrollador** en Discord (*Ajustes de usuario → Avanzado*), haz clic derecho sobre el rol → **Copiar ID del rol** (ejemplo: `123456789012345678`).
-  - Para mencionar a todos: escribe `@everyone`.
-  - Si no quieres menciones, deja el secret vacío o no lo crees.
+### Paso 1: Copia este proyecto a tu cuenta de GitHub
 
-## 2. Configurar Secrets en GitHub
+1. Inicia sesión en tu cuenta de [GitHub](https://github.com/).
+2. En la parte superior derecha de esta página, haz clic en **"Use this template"** → **"Create a new repository"** (si aparece disponible) o en **"Fork"**.
+3. Elige un nombre para tu repositorio (por ejemplo, `bot-youtube-discord`).
+4. **Recomendación:** deja la visibilidad en **Public** (Público).
+   - En repositorios públicos, **GitHub Actions tiene minutos gratuitos ilimitados**.
+   - Aunque el código sea visible, nadie podrá ver tus claves ni tu Webhook porque irán guardados en Secrets encriptados.
 
-1. Sube este proyecto a un repositorio de GitHub (público o privado).
-2. En tu repositorio, ve a **Settings** → **Secrets and variables** → **Actions**.
-3. Haz clic en **New repository secret** y agrega los siguientes secrets:
+---
 
-| Nombre | Obligatorio | Valor de ejemplo |
-| --- | --- | --- |
-| `YOUTUBE_CHANNEL_ID` | Sí | `UCxxxxxxxxxxxxxxxxxxxxxx` |
-| `DISCORD_WEBHOOK_URL` | Sí | `https://discord.com/api/webhooks/...` |
-| `DISCORD_ROLE_ID` | No | `123456789012345678` o `@everyone` |
+### Paso 2: Consigue tus datos de YouTube y Discord
 
-> **Permisos del workflow**: `.github/workflows/youtube_notify.yml` ya incluye `permissions: contents: write` para poder guardar automáticamente los cambios de `state.json` en el repositorio.
+Necesitarás dos datos obligatorios y uno opcional:
 
-## 3. Probarlo manualmente
+1. **`YOUTUBE_CHANNEL_ID`** *(obligatorio — empieza por `UC...`)*:
+   - Abre tu canal de YouTube en el navegador.
+   - Haz clic en la descripción del canal o en **Más información** (o **Acerca de**).
+   - Pulsa **Compartir canal** → **Copiar ID del canal**.
+   - Tendrá un formato parecido a `UCxxxxxxxxxxxxxxxxxxxxxx`.
 
-1. Ve a la pestaña **Actions** de tu repositorio en GitHub.
-2. En el menú izquierdo, selecciona **YouTube Discord Notifier**.
-3. Haz clic en **Run workflow** → **Run workflow**.
-4. Espera unos segundos a que termine la ejecución:
-   - Si el canal tiene un video reciente o un directo activo, verás el Embed en Discord y un commit automático actualizando `state.json`.
-   - En ejecuciones posteriores, solo enviará aviso cuando aparezca un video nuevo o inicie un nuevo directo.
+2. **`DISCORD_WEBHOOK_URL`** *(obligatorio)*:
+   - Abre Discord y ve al canal de texto donde quieres recibir los avisos.
+   - Haz clic en el icono de engranaje (**Editar canal** / **Configuración del canal**).
+   - Ve a **Integraciones** → **Webhooks** → **Nuevo webhook**.
+   - Opcionalmente cambia su nombre y foto, y haz clic en **Copiar URL del webhook**.
 
-## Notas útiles
+3. **`DISCORD_ROLE_ID`** *(opcional — para mencionar a alguien)*:
+   - Si quieres avisar a todos: usa `@everyone` o `@here`.
+   - Si quieres mencionar un rol específico:
+     1. En Discord ve a **Ajustes de usuario** (engranaje abajo a la izquierda) → **Avanzado** → activa **Modo desarrollador**.
+     2. Ve a **Ajustes del servidor** → **Roles**, haz clic derecho sobre el rol deseado y elige **Copiar ID del rol** (será un número largo como `123456789012345678`).
+   - Si prefieres que el bot publique sin hacer ping, no crees este secret.
 
-- **Primera ejecución**: como `state.json` inicia con `"last_video_id": null`, la primera vez notificará únicamente el **último video publicado** (para comprobar que el webhook funciona) sin spamear videos antiguos. Si prefieres omitir ese primer aviso, edita `state.json` colocando manualmente el ID de tu último video antes de subirlo.
-- **Frecuencia del `cron`**: el workflow está programado cada 10 minutos (`*/10 * * * *`), aunque en picos de carga GitHub Actions puede retrasar ligeramente la ejecución automática.
+---
+
+### Paso 3: Carga los datos en GitHub Secrets
+
+1. En **tu copia del repositorio** en GitHub, ve a la pestaña **Settings** (Configuración).
+2. En el menú lateral izquierdo, entra a **Secrets and variables** → **Actions**.
+3. Haz clic en el botón verde **New repository secret** para agregar cada uno:
+
+| Name | Ejemplo | Obligatorio | Para qué sirve |
+| --- | --- | --- | --- |
+| `YOUTUBE_CHANNEL_ID` | `UCxxxxxxxxxxxxxxxxxxxxxx` | Sí | ID del canal de YouTube a vigilar |
+| `DISCORD_WEBHOOK_URL` | `https://discord.com/api/webhooks/12345/abcde...` | Sí | Dirección privada donde se envían los avisos |
+| `DISCORD_ROLE_ID` | `123456789012345678` o `@everyone` | No | Rol o mención al inicio del mensaje |
+
+> **Nota:** El archivo de automatización (`.github/workflows/youtube_notify.yml`) ya viene configurado con permiso de escritura (`contents: write`) para que el propio bot actualice `state.json` y no repita avisos.
+
+---
+
+### Paso 4: Activa Actions y haz tu primera prueba manual
+
+1. Ve a la pestaña **Actions** de tu repositorio.
+   - **Importante si hiciste Fork:** por seguridad, GitHub desactiva las automatizaciones en forks nuevos. Si ves un botón verde que dice **"I understand my workflows, go ahead and enable them"**, haz clic en él.
+2. En el menú de la izquierda, haz clic en **YouTube Discord Notifier**.
+3. Haz clic en el botón **Run workflow** (a la derecha) y luego confirma pulsando el botón verde **Run workflow**.
+4. Espera unos **30 segundos** y recarga la página:
+   - Verás un **check verde** (`✅`) junto a la ejecución.
+   - Revisa tu canal de Discord: debería haber llegado el primer mensaje de prueba con tu video más reciente (o directo activo).
+   - A partir de ese momento, el bot revisará tu canal automáticamente cada 10 minutos.
+
+---
+
+## Preguntas Frecuentes (FAQ)
+
+### ¿Es seguro dejar mi repositorio en Público?
+**Sí.** El único dato privado es `DISCORD_WEBHOOK_URL`, y al guardarlo en **GitHub Secrets** queda encriptado: ni siquiera tú podrás volver a leerlo desde la web, y GitHub lo oculta automáticamente si apareciera en los registros. Lo único que guarda el archivo público `state.json` son los IDs públicos de tus últimos videos/directos en YouTube para recordar qué ya avisó.
+
+### ¿Por qué la primera ejecución avisó de mi último video ya publicado?
+Cuando estrenas el bot, `state.json` empieza vacío (`null`). En esa primera ejecución, el script notifica únicamente **el último video publicado** (sin enviar todos tus videos antiguos) para que puedas comprobar de inmediato que tu Webhook y tus menciones funcionan bien en Discord. A partir de la segunda ejecución, solo avisará cuando subas algo nuevo o inicies un directo.
+
+*(Si prefieres evitar incluso ese primer aviso, antes de ejecutar el workflow edita `state.json` en GitHub y cambia `"last_video_id": null` por el ID de tu último video, por ejemplo `"last_video_id": "dQw4w9WgXcQ"`).*
+
+### ¿Puedo usar un repositorio Privado sin gastar los 2.000 minutos gratis al mes?
+Sí. Las cuentas gratuitas de GitHub incluyen **2.000 minutos/mes** para repositorios privados. Como cada ejecución tarda cerca de 20-30 segundos:
+- Cada 10 minutos (`*/10`) son unas 4.320 ejecuciones al mes (~1.500–2.200 minutos), por lo que podrías acercarte al límite.
+- Para ir sobrado en un repo **Privado**, cambia la frecuencia a **cada 30 minutos** (solo ~700 minutos/mes):
+  1. En GitHub, abre el archivo `.github/workflows/youtube_notify.yml`.
+  2. Haz clic en el icono del lápiz (**Edit this file**).
+  3. Busca la línea:
+     ```yaml
+     - cron: '*/10 * * * *'
+     ```
+     y cámbiala por:
+     ```yaml
+     - cron: '*/30 * * * *'
+     ```
+  4. Pulsa **Commit changes...** para guardar.
